@@ -1,0 +1,420 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* ═══════════════════════════════════════════════════════════════
+       VP Properties - Warm Gold & Deep Charcoal Luxury Palette
+       Premium real estate aesthetic with timeless elegance
+    ═══════════════════════════════════════════════════════════════ */
+    
+    /* Core Backgrounds */
+    --background: 0 0% 100%;
+    --foreground: 220 25% 12%;
+    
+    --card: 0 0% 100%;
+    --card-foreground: 220 25% 12%;
+    
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 25% 12%;
+    
+    /* Primary - Deep Charcoal (Authority & Trust) */
+    --primary: 220 28% 14%;
+    --primary-foreground: 45 30% 97%;
+    
+    /* Secondary - Warm Cream (Elegant Backdrop) */
+    --secondary: 45 35% 96%;
+    --secondary-foreground: 220 25% 18%;
+    
+    /* Muted - Soft Stone (Subtle Accents) */
+    --muted: 40 20% 94%;
+    --muted-foreground: 220 12% 45%;
+    
+    /* Accent - Warm Gold with Orange Undertones (Luxury & Premium) */
+    --accent: 36 92% 50%;
+    --accent-foreground: 0 0% 100%;
+    
+    /* Destructive */
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    
+    /* Borders & Inputs */
+    --border: 38 30% 88%;
+    --input: 38 30% 88%;
+    --ring: 36 92% 50%;
+    
+    --radius: 0.75rem;
+    
+    /* Extended Charcoal Palette */
+    --navy: 220 28% 14%;
+    --navy-light: 220 22% 22%;
+    --navy-dark: 220 32% 8%;
+    
+    /* Extended Gold Palette - Warm & Luxurious */
+    --gold: 36 92% 50%;
+    --gold-light: 40 95% 58%;
+    --gold-dark: 32 88% 42%;
+    
+    /* Natural Tones */
+    --cream: 42 40% 96%;
+    --stone: 32 15% 60%;
+    --sage: 145 18% 42%;
+    --coastal: 195 40% 50%;
+    
+    /* Premium Gradients - Warm Gold */
+    --gradient-hero: linear-gradient(135deg, hsl(220 32% 6%) 0%, hsl(220 28% 14%) 50%, hsl(220 22% 18%) 100%);
+    --gradient-gold: linear-gradient(135deg, hsl(36 92% 50%) 0%, hsl(40 95% 58%) 100%);
+    --gradient-section: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(42 40% 96%) 100%);
+    --gradient-glass: linear-gradient(135deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.04) 100%);
+    --gradient-dark: linear-gradient(180deg, hsl(220 32% 6%) 0%, hsl(220 28% 10%) 100%);
+    --gradient-coastal: linear-gradient(135deg, hsl(195 40% 50%) 0%, hsl(200 45% 42%) 100%);
+    
+    /* Refined Shadows - Warm Gold Glow */
+    --shadow-soft: 0 4px 20px -4px rgba(34, 40, 52, 0.06);
+    --shadow-elevated: 0 12px 40px -8px rgba(34, 40, 52, 0.10);
+    --shadow-dramatic: 0 20px 50px -12px rgba(34, 40, 52, 0.16);
+    --shadow-glow: 0 8px 32px -6px hsla(36, 92%, 50%, 0.35);
+    
+    /* Sidebar */
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 220 25% 12%;
+    --sidebar-primary: 36 92% 50%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 42 40% 96%;
+    --sidebar-accent-foreground: 220 25% 12%;
+    --sidebar-border: 38 30% 88%;
+    --sidebar-ring: 36 92% 50%;
+  }
+
+  .dark {
+    --background: 215 55% 8%;
+    --foreground: 40 25% 95%;
+    
+    --card: 215 50% 12%;
+    --card-foreground: 40 25% 95%;
+    
+    --popover: 215 50% 12%;
+    --popover-foreground: 40 25% 95%;
+    
+    --primary: 40 25% 95%;
+    --primary-foreground: 215 50% 15%;
+    
+    --secondary: 215 45% 18%;
+    --secondary-foreground: 40 25% 90%;
+    
+    --muted: 215 40% 20%;
+    --muted-foreground: 35 15% 60%;
+    
+    --accent: 36 85% 55%;
+    --accent-foreground: 220 30% 8%;
+    
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    
+    --border: 215 35% 22%;
+    --input: 215 35% 22%;
+    --ring: 36 85% 55%;
+    
+    --sidebar-background: 215 55% 8%;
+    --sidebar-foreground: 40 25% 95%;
+    --sidebar-primary: 36 85% 55%;
+    --sidebar-primary-foreground: 220 30% 8%;
+    --sidebar-accent: 215 40% 15%;
+    --sidebar-accent-foreground: 40 25% 95%;
+    --sidebar-border: 215 35% 22%;
+    --sidebar-ring: 36 85% 55%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  
+  html {
+    scroll-behavior: smooth;
+  }
+  
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'DM Sans', system-ui, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    letter-spacing: -0.01em;
+  }
+  
+  h1, h2, h3, h4, h5, h6, .font-display {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  
+  /* Numbers - Use Space Grotesk for clear, modern numerals */
+  .font-numeric, .tabular-nums {
+    font-family: 'Space Grotesk', 'DM Sans', system-ui, sans-serif;
+    font-feature-settings: "tnum" 1, "lnum" 1;
+    font-weight: 500;
+  }
+  
+  /* Prices and stats - Extra bold for emphasis */
+  .font-price {
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  
+  ::selection {
+    background-color: hsl(var(--accent) / 0.25);
+    color: hsl(var(--foreground));
+  }
+}
+
+@layer components {
+  /* Premium Section Spacing */
+  .section-spacing {
+    @apply py-16 sm:py-24 md:py-32 lg:py-44;
+  }
+  
+  .section-spacing-sm {
+    @apply py-12 sm:py-20 md:py-28 lg:py-32;
+  }
+  
+  /* Luxury Background Patterns */
+  .bg-navy-gradient {
+    background: var(--gradient-hero);
+  }
+  
+  .bg-section-gradient {
+    background: var(--gradient-section);
+  }
+  
+  .bg-dark-gradient {
+    background: var(--gradient-dark);
+  }
+  
+  /* Glassmorphism */
+  .glass {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  
+  .glass-light {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+  }
+  
+  .glass-dark {
+    background: rgba(0, 0, 0, 0.3);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  
+  /* Premium Text Gradients - Warm Gold */
+  .text-gradient-gold {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(135deg, hsl(36, 92%, 50%) 0%, hsl(40, 95%, 58%) 50%, hsl(34, 88%, 48%) 100%);
+  }
+  
+  .text-gradient-light {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(135deg, hsl(0, 0%, 100%) 0%, hsl(40, 20%, 92%) 100%);
+  }
+  
+  /* Luxury Card Interactions */
+  .card-luxury {
+    @apply relative overflow-hidden rounded-2xl bg-card border border-border/30;
+    box-shadow: var(--shadow-soft);
+    transition: all 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  
+  .card-luxury::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent 0%, rgba(255,255,255,0.02) 100%);
+    opacity: 0;
+    transition: opacity 0.6s ease;
+    pointer-events: none;
+  }
+  
+  .card-luxury:hover {
+    box-shadow: var(--shadow-elevated);
+    transform: translateY(-4px);
+  }
+  
+  .card-luxury:hover::before {
+    opacity: 1;
+  }
+  
+  .card-interactive {
+    @apply transition-all duration-500 ease-out;
+    box-shadow: var(--shadow-soft);
+  }
+  
+  .card-interactive:hover {
+    box-shadow: var(--shadow-elevated);
+    transform: translateY(-6px);
+  }
+  
+  /* Cinematic Image Reveal */
+  .image-reveal {
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .image-reveal::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 40%, rgba(0,0,0,0.7) 100%);
+    pointer-events: none;
+  }
+  
+  /* Premium Button Effects */
+  .btn-luxury {
+    @apply relative overflow-hidden;
+    transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  
+  .btn-luxury::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, transparent 50%);
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+  
+  .btn-luxury:hover::before {
+    opacity: 1;
+  }
+  
+  .btn-glow {
+    box-shadow: 0 4px 20px -4px hsla(36, 92%, 50%, 0.45);
+    transition: all 0.4s ease;
+  }
+  
+  .btn-glow:hover {
+    box-shadow: 0 8px 30px -4px hsla(36, 92%, 50%, 0.65);
+  }
+  
+  /* Hover Lift Effect */
+  .hover-lift {
+    transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  
+  .hover-lift:hover {
+    transform: translateY(-4px);
+  }
+  
+  /* Elegant Underline Animation */
+  .link-underline {
+    @apply relative inline-block;
+  }
+  
+  .link-underline::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    width: 0;
+    height: 1px;
+    background: currentColor;
+    transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  
+  .link-underline:hover::after {
+    width: 100%;
+  }
+  
+  /* Horizontal Scroll Container */
+  .scroll-container {
+    @apply flex gap-6 overflow-x-auto pb-6;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  
+  .scroll-container::-webkit-scrollbar {
+    display: none;
+  }
+  
+  .scroll-item {
+    scroll-snap-align: start;
+    flex-shrink: 0;
+  }
+  
+  /* Premium Divider */
+  .divider-gold {
+    @apply w-16 h-0.5 bg-gradient-to-r from-accent to-gold-light mx-auto;
+  }
+  
+  /* Aspect Ratios for Editorial Layouts */
+  .aspect-cinematic {
+    aspect-ratio: 21/9;
+  }
+  
+  .aspect-editorial {
+    aspect-ratio: 3/4;
+  }
+  
+  .aspect-square-lg {
+    aspect-ratio: 1/1;
+  }
+  
+  /* Elegant Form Inputs */
+  .input-luxury {
+    @apply bg-transparent border-b-2 border-border rounded-none px-0 py-4;
+    @apply focus:border-accent focus:ring-0;
+    transition: border-color 0.3s ease;
+  }
+}
+
+@layer utilities {
+  /* Custom Easing */
+  .ease-luxury {
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  
+  /* Line Clamp */
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  
+  .line-clamp-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  
+  /* Mask Gradients */
+  .mask-fade-bottom {
+    mask-image: linear-gradient(to bottom, black 60%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, black 60%, transparent 100%);
+  }
+  
+  .mask-fade-edges {
+    mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+  }
+
+  /* Hide scrollbar (mobile carousels) */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
