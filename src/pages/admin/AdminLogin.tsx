@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { ADMIN_RESET_PASSWORD_PATH } from '@/lib/admin-routes';
+import { getErrorMessage } from '@/lib/errors';
 import { z } from 'zod';
 
 const loginSchema = z.object({
@@ -50,8 +51,8 @@ export default function AdminLogin() {
         description: 'Check your email for a password reset link.',
       });
       setIsForgotPassword(false);
-    } catch (error: any) {
-      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    } catch (error: unknown) {
+      toast({ title: 'Error', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }

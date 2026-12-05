@@ -3,6 +3,7 @@ import { useNavigate, useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Upload, X, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { logAuditAction } from '@/lib/audit';
+import { getErrorMessage } from '@/lib/errors';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -96,8 +97,8 @@ export default function BlogForm() {
         update('content', form.content + `\n\n![image](${url})\n\n`);
       }
       toast({ title: 'Uploaded', description: 'Image added' });
-    } catch (e: any) {
-      toast({ title: 'Upload failed', description: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Upload failed', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setUploading(false);
     }
@@ -142,8 +143,8 @@ export default function BlogForm() {
         toast({ title: 'Created', description: 'Post created' });
       }
       navigate('/admin/blog');
-    } catch (e: any) {
-      toast({ title: 'Error', description: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Error', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setSaving(false);
     }
