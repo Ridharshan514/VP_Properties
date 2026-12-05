@@ -18,12 +18,19 @@ describe('sanitizeCsvCell', () => {
     assert.equal(sanitizeCsvCell('Line 1\nLine 2'), '"Line 1\nLine 2"');
   });
 
-  it('neutralizes spreadsheet formula prefixes', () => {
+  it('neutralizes direct spreadsheet formula prefixes', () => {
     assert.equal(sanitizeCsvCell('=CMD("calc")'), '"\'=CMD(""calc"")"');
     assert.equal(sanitizeCsvCell('+1+1'), '"\'+1+1"');
     assert.equal(sanitizeCsvCell('-2+3'), '"\'-2+3"');
     assert.equal(sanitizeCsvCell('@SUM(A1:A2)'), '"\'@SUM(A1:A2)"');
+  });
+
+  it('neutralizes leading whitespace and control-character formula bypasses', () => {
+    assert.equal(sanitizeCsvCell('  =CMD("calc")'), '"\'  =CMD(""calc"")"');
     assert.equal(sanitizeCsvCell('\t=1+1'), '"\'\t=1+1"');
+    assert.equal(sanitizeCsvCell('\r\n+1+1'), '"\'\r\n+1+1"');
+    assert.equal(sanitizeCsvCell('\n@SUM(A1:A2)'), '"\'\n@SUM(A1:A2)"');
+    assert.equal(sanitizeCsvCell('\x00=1+1'), '"\'\x00=1+1"');
   });
 });
 

@@ -1,8 +1,12 @@
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
+// Matches values starting with OWASP formula triggers (=, +, -, @),
+// optionally preceded by whitespace or ASCII control characters, as well as
+// leading tab/CR/LF control characters.
+// eslint-disable-next-line no-control-regex
+const FORMULA_PREFIX = /^[\s\x00-\x1f]*[=+\-@]|^[\t\r\n]/;
 
 /**
  * Escapes a single CSV cell value and neutralizes spreadsheet formula injection
- * (cells starting with =, +, -, @, tab, or carriage return).
+ * (including leading whitespace and control-character prefix bypasses).
  */
 export function sanitizeCsvCell(value: string | number | null | undefined): string {
   const raw = value === null || value === undefined ? '' : String(value);
@@ -12,7 +16,7 @@ export function sanitizeCsvCell(value: string | number | null | undefined): stri
 }
 
 /**
- * Serializes headers and rows into a RFC 4180-compatible CSV string with
+ * Serializes headers and rows into an RFC 4180-compatible CSV string with
  * formula-injection protection applied to every cell.
  */
 export function buildCsv(
