@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { logAuditAction } from '@/lib/audit';
+import { buildCsv } from '@/lib/csv';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -164,18 +165,20 @@ export default function Enquiries() {
       e.name,
       e.email,
       e.phone || '',
-      `"${e.message.replace(/"/g, '""')}"`,
+      e.message,
       e.properties?.title || 'General Enquiry',
       e.status,
       new Date(e.created_at).toLocaleDateString(),
     ]);
 
-    const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const csvContent = buildCsv(headers, rows);
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
+    link.href = url;
     link.download = `vp-properties-enquiries-${new Date().toISOString().split('T')[0]}.csv`;
     link.click();
+    URL.revokeObjectURL(url);
     toast({ title: 'Export Complete', description: `Exported ${filteredData.length} enquiries` });
   };
 
