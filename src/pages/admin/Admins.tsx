@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { getErrorMessage } from '@/lib/errors';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -50,8 +51,8 @@ export default function Admins() {
     try {
       const data = await call('list');
       setAdmins(data.admins || []);
-    } catch (e: any) {
-      toast({ title: 'Error', description: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Error', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -71,8 +72,8 @@ export default function Admins() {
       toast({ title: 'Admin created', description: `${newEmail} can now sign in.` });
       setCreateOpen(false); setNewEmail(''); setNewPassword('');
       load();
-    } catch (e: any) {
-      toast({ title: 'Error', description: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Error', description: getErrorMessage(e), variant: 'destructive' });
     } finally { setBusy(false); }
   };
 
@@ -88,8 +89,8 @@ export default function Admins() {
       await call('reset_password', { user_id: resetTarget.id, new_password: resetPassword });
       toast({ title: 'Password reset', description: `New password set for ${resetTarget.email}.` });
       setResetTarget(null); setResetPassword('');
-    } catch (e: any) {
-      toast({ title: 'Error', description: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Error', description: getErrorMessage(e), variant: 'destructive' });
     } finally { setBusy(false); }
   };
 
@@ -98,8 +99,8 @@ export default function Admins() {
     try {
       await call('send_reset_email', { email: admin.email, redirect_origin: window.location.origin });
       toast({ title: 'Email sent', description: `Reset link sent to ${admin.email}.` });
-    } catch (e: any) {
-      toast({ title: 'Error', description: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Error', description: getErrorMessage(e), variant: 'destructive' });
     } finally { setBusy(false); }
   };
 
@@ -111,8 +112,8 @@ export default function Admins() {
       toast({ title: 'Admin deleted', description: `${deleteTarget.email} removed.` });
       setDeleteTarget(null);
       load();
-    } catch (e: any) {
-      toast({ title: 'Error', description: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Error', description: getErrorMessage(e), variant: 'destructive' });
     } finally { setBusy(false); }
   };
 

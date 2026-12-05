@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Building2, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { ADMIN_LOGIN_PATH, ADMIN_RESET_PASSWORD_PATH } from '@/lib/admin-routes';
+import { getErrorMessage } from '@/lib/errors';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -33,8 +34,8 @@ export default function ResetPassword() {
       });
       if (error) throw error;
       toast({ title: 'Reset link sent', description: 'Open the newest email and click the link once.' });
-    } catch (error: any) {
-      toast({ title: 'Error', description: error.message || 'Could not send reset link', variant: 'destructive' });
+    } catch (error: unknown) {
+      toast({ title: 'Error', description: getErrorMessage(error, 'Could not send reset link'), variant: 'destructive' });
     } finally {
       setIsResending(false);
     }
@@ -131,8 +132,8 @@ export default function ResetPassword() {
 
       toast({ title: 'Success', description: 'Password updated successfully. You can now sign in.' });
       navigate(ADMIN_LOGIN_PATH);
-    } catch (error: any) {
-      toast({ title: 'Error', description: error.message || 'Failed to update password', variant: 'destructive' });
+    } catch (error: unknown) {
+      toast({ title: 'Error', description: getErrorMessage(error, 'Failed to update password'), variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }

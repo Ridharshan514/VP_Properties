@@ -14,7 +14,11 @@ export function useSidebarState() {
   const toggleSidebar = useCallback(() => {
     setCollapsed((prev) => {
       const next = !prev;
-      try { localStorage.setItem(STORAGE_KEY, String(next)); } catch {}
+      try {
+        localStorage.setItem(STORAGE_KEY, String(next));
+      } catch {
+        // Ignore storage write errors in restricted/private browser contexts
+      }
       return next;
     });
   }, []);

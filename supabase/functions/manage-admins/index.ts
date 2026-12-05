@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
         .from('user_roles')
         .select('user_id, role, created_at')
         .eq('role', 'admin');
-      const ids = (roles || []).map((r: any) => r.user_id);
+      const ids = (roles || []).map((r: { user_id: string }) => r.user_id);
       const { data: usersList } = await admin.auth.admin.listUsers({ perPage: 1000 });
       const users = (usersList?.users || []).filter((u) => ids.includes(u.id));
       const visible = users.filter((u) => {
@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
         email: u.email,
         created_at: u.created_at,
         last_sign_in_at: u.last_sign_in_at,
-        banned: !!(u as any).banned_until,
+        banned: Boolean((u as { banned_until?: string | null }).banned_until),
       }));
       return json({ admins: result });
     }
@@ -133,8 +133,9 @@ Deno.serve(async (req) => {
     }
 
     return json({ error: 'Unknown action' }, 400);
-  } catch (e: any) {
-    return json({ error: e.message || 'Server error' }, 500);
+  } catch (e: unknown) {
+    const message = e instanceof Error ? e.message : 'Server error';
+    return json({ error: message }, 500);
   }
 });
 
