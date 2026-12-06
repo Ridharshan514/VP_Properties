@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { logAuditAction } from '@/lib/audit';
+import { buildCsv } from '@/lib/csv';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -143,9 +144,9 @@ export default function PropertiesList() {
     }
     const headers = ['Title', 'Category', 'Location', 'Price', 'Type', 'Status', 'Bedrooms', 'Featured', 'Date Added'];
     const rows = filteredProperties.map((p) => [
-      `"${p.title.replace(/"/g, '""')}"`,
-      CATEGORY_LABELS[p.category || 'apartments'],
-      `"${p.location.replace(/"/g, '""')}"`,
+      p.title,
+      CATEGORY_LABELS[p.category || 'apartments'] || p.category || 'Apartments',
+      p.location,
       p.price,
       p.property_type === 'buy' ? 'For Sale' : 'For Rent',
       p.status,
@@ -153,12 +154,14 @@ export default function PropertiesList() {
       p.featured ? 'Yes' : 'No',
       new Date(p.created_at).toLocaleDateString(),
     ]);
-    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const csv = buildCsv(headers, rows);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
+    link.href = url;
     link.download = `vp-properties-${new Date().toISOString().split('T')[0]}.csv`;
     link.click();
+    URL.revokeObjectURL(url);
     toast({ title: 'Export Complete', description: `Exported ${filteredProperties.length} properties` });
   };
 
