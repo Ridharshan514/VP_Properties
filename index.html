@@ -8,8 +8,8 @@
     <meta name="keywords" content="real estate Sri Lanka, properties Colombo, buy property, rent house, VP Properties, Nugegoda real estate" />
     <meta name="author" content="VP Properties Pvt Ltd" />
 
-    <!-- Security headers (CSP, MIME sniffing, referrer, form-action) -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+    <!-- Security headers (hardened CSP without unsafe-eval/unsafe-inline scripts, MIME sniffing, referrer) -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'self';" />
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
 
