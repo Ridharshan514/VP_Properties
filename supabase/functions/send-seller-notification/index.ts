@@ -1,11 +1,13 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import {
+  buildCorsHeaders,
+  isSafeStorageObjectPath,
+  parseAllowedOrigins,
+} from "../_shared/security.ts";
 
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
-};
+const ALLOWED_ORIGINS = parseAllowedOrigins(Deno.env.get('ALLOWED_ORIGINS'));
+const SIGNED_URL_TTL_SECONDS = 60 * 60 * 24; // 24 hours for agency review email
 
 // HTML escape helper to prevent injection
 const esc = (s: string | undefined | null): string => {
@@ -18,10 +20,12 @@ const esc = (s: string | undefined | null): string => {
     .replace(/'/g, '&#39;');
 };
 
-// Simple in-memory rate limiter
+// Fast-path in-memory rate limiter (complemented by persistent DB-backed rate limiting below)
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
 const RATE_LIMIT = 3;
 const RATE_WINDOW = 60_000;
+const DB_RATE_LIMIT = 3;
+const DB_RATE_WINDOW_MS = 10 * 60_000;
 
 function isRateLimited(key: string): boolean {
   const now = Date.now();
@@ -35,6 +39,7 @@ function isRateLimited(key: string): boolean {
 }
 
 serve(async (req) => {
+  const corsHeaders = buildCorsHeaders(req.headers.get('origin'), ALLOWED_ORIGINS);
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
@@ -46,64 +51,70 @@ serve(async (req) => {
     }
 
     const body = await req.json();
-    const { submissionId, name, email, phone, propertyTitle, propertyType, location, expectedPrice, description, photoUrls } = body;
+    const { submissionId, email } = body;
 
-    // Input validation
     const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     if (!submissionId || typeof submissionId !== 'string' || !uuidRe.test(submissionId)) {
       return new Response(JSON.stringify({ error: 'Invalid submission id' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
-    if (!name || typeof name !== 'string' || name.length > 200) {
-      return new Response(JSON.stringify({ error: 'Invalid name' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-    }
     if (!email || typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 255) {
       return new Response(JSON.stringify({ error: 'Invalid email' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
-    if (!propertyTitle || typeof propertyTitle !== 'string' || propertyTitle.length > 300) {
-      return new Response(JSON.stringify({ error: 'Invalid property title' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-    }
-    if (phone && (typeof phone !== 'string' || phone.length > 30)) {
-      return new Response(JSON.stringify({ error: 'Invalid phone' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-    }
-    if (description && (typeof description !== 'string' || description.length > 5000)) {
-      return new Response(JSON.stringify({ error: 'Invalid description' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-    }
-    if (photoUrls && (!Array.isArray(photoUrls) || photoUrls.length > 20)) {
-      return new Response(JSON.stringify({ error: 'Invalid photo URLs' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-    }
 
-    // Verify a matching submission exists, created within last 5 minutes.
     const supabaseAdmin = createClient(
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     );
+
+    // Fetch trusted submission content directly from the verified DB row (created within 5 minutes)
     const fiveMinAgo = new Date(Date.now() - 5 * 60_000).toISOString();
     const { data: subRow, error: lookupErr } = await supabaseAdmin
       .from('property_submissions')
-      .select('id, email, created_at')
+      .select('id, name, email, phone, property_title, property_type, location, expected_price, description, photo_urls, created_at')
       .eq('id', submissionId)
       .eq('email', email)
       .gte('created_at', fiveMinAgo)
       .maybeSingle();
+
     if (lookupErr || !subRow) {
       console.warn('Submission verification failed', { submissionId, lookupErr });
       return new Response(JSON.stringify({ error: 'Submission not found' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
-    // Rate limit by email
-    if (isRateLimited(email)) {
+    // Persistent DB-backed rate limit + in-memory fast path
+    const tenMinAgo = new Date(Date.now() - DB_RATE_WINDOW_MS).toISOString();
+    const { count: recentCount } = await supabaseAdmin
+      .from('property_submissions')
+      .select('id', { count: 'exact', head: true })
+      .eq('email', subRow.email)
+      .gte('created_at', tenMinAgo);
+
+    if (isRateLimited(subRow.email.toLowerCase()) || (recentCount !== null && recentCount > DB_RATE_LIMIT)) {
       return new Response(JSON.stringify({ error: 'Too many requests. Please try again later.' }), { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
-    // Escape all user inputs
-    const safeName = esc(name);
-    const safeEmail = esc(email);
-    const safePhone = esc(phone);
-    const safePropertyTitle = esc(propertyTitle);
-    const safePropertyType = esc(propertyType);
-    const safeLocation = esc(location);
-    const safeExpectedPrice = esc(expectedPrice);
-    const safeDescription = esc(description);
+    // Generate short-lived signed URLs for private seller-photos object paths
+    const storedPaths = Array.isArray(subRow.photo_urls) ? subRow.photo_urls.slice(0, 10) : [];
+    const signedPhotoUrls: string[] = [];
+    for (const objectPath of storedPaths) {
+      if (!isSafeStorageObjectPath(objectPath)) continue;
+      const { data: signedData, error: signErr } = await supabaseAdmin.storage
+        .from('seller-photos')
+        .createSignedUrl(objectPath, SIGNED_URL_TTL_SECONDS);
+      if (!signErr && signedData?.signedUrl) {
+        signedPhotoUrls.push(signedData.signedUrl);
+      }
+    }
+
+    // Escape all DB-sourced values
+    const safeName = esc(subRow.name);
+    const safeEmail = esc(subRow.email);
+    const safePhone = esc(subRow.phone);
+    const safePropertyTitle = esc(subRow.property_title);
+    const safePropertyType = esc(subRow.property_type);
+    const safeLocation = esc(subRow.location);
+    const safeExpectedPrice = esc(subRow.expected_price);
+    const safeDescription = esc(subRow.description);
 
     const fromAddress = Deno.env.get('EMAIL_FROM_ADDRESS') || 'VP Properties <onboarding@resend.dev>';
     const adminInbox = Deno.env.get('ADMIN_NOTIFICATION_EMAIL');
@@ -111,20 +122,18 @@ serve(async (req) => {
       throw new Error('ADMIN_NOTIFICATION_EMAIL is not configured');
     }
 
-    // Build photo HTML with escaped URLs
-    const photoHtml = photoUrls && photoUrls.length > 0
+    const photoHtml = signedPhotoUrls.length > 0
       ? `<div style="margin: 16px 0;">
-          <p style="margin: 0 0 8px; color: #888; font-size: 12px; text-transform: uppercase;">Property Photos (${photoUrls.length})</p>
+          <p style="margin: 0 0 8px; color: #888; font-size: 12px; text-transform: uppercase;">Property Photos (${signedPhotoUrls.length} — signed links expire in 24h)</p>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            ${photoUrls.slice(0, 10).map((url: string, i: number) => {
+            ${signedPhotoUrls.map((url, i) => {
               const safeUrl = esc(url);
-              return `<a href="${safeUrl}" target="_blank"><img src="${safeUrl}" alt="Photo ${i + 1}" style="width: 120px; height: 90px; object-fit: cover; border-radius: 6px; border: 1px solid #e5e1da;" /></a>`;
+              return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer"><img src="${safeUrl}" alt="Photo ${i + 1}" style="width: 120px; height: 90px; object-fit: cover; border-radius: 6px; border: 1px solid #e5e1da;" /></a>`;
             }).join('')}
           </div>
         </div>`
       : '';
 
-    // Only the configured agency inbox is notified (prevents open mail relay).
     const adminRes = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {

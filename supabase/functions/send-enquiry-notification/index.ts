@@ -1,10 +1,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { buildCorsHeaders, parseAllowedOrigins } from "../_shared/security.ts";
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
-};
+const ALLOWED_ORIGINS = parseAllowedOrigins(Deno.env.get('ALLOWED_ORIGINS'));
 
 // HTML escape helper to prevent injection
 const esc = (s: string | undefined | null): string => {
@@ -17,10 +15,12 @@ const esc = (s: string | undefined | null): string => {
     .replace(/'/g, '&#39;');
 };
 
-// Simple in-memory rate limiter
+// Fast-path in-memory rate limiter (complemented by persistent DB-backed rate limiting below)
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
-const RATE_LIMIT = 5; // max requests
-const RATE_WINDOW = 60_000; // per minute
+const RATE_LIMIT = 5;
+const RATE_WINDOW = 60_000;
+const DB_RATE_LIMIT = 5;
+const DB_RATE_WINDOW_MS = 10 * 60_000;
 
 function isRateLimited(key: string): boolean {
   const now = Date.now();
@@ -34,6 +34,7 @@ function isRateLimited(key: string): boolean {
 }
 
 serve(async (req) => {
+  const corsHeaders = buildCorsHeaders(req.headers.get('origin'), ALLOWED_ORIGINS);
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
@@ -45,60 +46,65 @@ serve(async (req) => {
     }
 
     const body = await req.json();
-    const { enquiryId, name, email, phone, message, propertyTitle } = body;
+    const { enquiryId, email } = body;
 
-    // Input validation
     const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     if (!enquiryId || typeof enquiryId !== 'string' || !uuidRe.test(enquiryId)) {
       return new Response(JSON.stringify({ error: 'Invalid enquiry id' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
-    if (!name || typeof name !== 'string' || name.length > 200) {
-      return new Response(JSON.stringify({ error: 'Invalid name' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-    }
     if (!email || typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 255) {
       return new Response(JSON.stringify({ error: 'Invalid email' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
-    if (!message || typeof message !== 'string' || message.length > 5000) {
-      return new Response(JSON.stringify({ error: 'Invalid message' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-    }
-    if (phone && (typeof phone !== 'string' || phone.length > 30)) {
-      return new Response(JSON.stringify({ error: 'Invalid phone' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-    }
-    if (propertyTitle && (typeof propertyTitle !== 'string' || propertyTitle.length > 300)) {
-      return new Response(JSON.stringify({ error: 'Invalid property title' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-    }
 
-    // Verify a matching enquiry row exists, created within last 5 minutes.
-    // This prevents direct abuse of this endpoint — only emails that
-    // correspond to a real, recent DB insert are sent.
     const supabaseAdmin = createClient(
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     );
+
+    // Fetch trusted notification content directly from the verified DB row (created within 5 minutes)
     const fiveMinAgo = new Date(Date.now() - 5 * 60_000).toISOString();
     const { data: enquiryRow, error: lookupErr } = await supabaseAdmin
       .from('enquiries')
-      .select('id, email, created_at')
+      .select('id, name, email, phone, message, property_id, created_at')
       .eq('id', enquiryId)
       .eq('email', email)
       .gte('created_at', fiveMinAgo)
       .maybeSingle();
+
     if (lookupErr || !enquiryRow) {
       console.warn('Enquiry verification failed', { enquiryId, lookupErr });
       return new Response(JSON.stringify({ error: 'Enquiry not found' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
-    // Rate limit by email
-    if (isRateLimited(email)) {
+    // Persistent DB-backed rate limit + in-memory fast path
+    const tenMinAgo = new Date(Date.now() - DB_RATE_WINDOW_MS).toISOString();
+    const { count: recentCount } = await supabaseAdmin
+      .from('enquiries')
+      .select('id', { count: 'exact', head: true })
+      .eq('email', enquiryRow.email)
+      .gte('created_at', tenMinAgo);
+
+    if (isRateLimited(enquiryRow.email.toLowerCase()) || (recentCount !== null && recentCount > DB_RATE_LIMIT)) {
       return new Response(JSON.stringify({ error: 'Too many requests. Please try again later.' }), { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
-    // Escape all user inputs for HTML
-    const safeName = esc(name);
-    const safeEmail = esc(email);
-    const safePhone = esc(phone);
-    const safeMessage = esc(message);
-    const safePropertyTitle = esc(propertyTitle);
+    // Resolve trusted property title from DB if property_id is linked
+    let trustedPropertyTitle: string | null = null;
+    if (enquiryRow.property_id) {
+      const { data: propRow } = await supabaseAdmin
+        .from('properties')
+        .select('title')
+        .eq('id', enquiryRow.property_id)
+        .maybeSingle();
+      trustedPropertyTitle = propRow?.title ?? null;
+    }
+
+    // Escape all DB-sourced values for HTML
+    const safeName = esc(enquiryRow.name);
+    const safeEmail = esc(enquiryRow.email);
+    const safePhone = esc(enquiryRow.phone);
+    const safeMessage = esc(enquiryRow.message);
+    const safePropertyTitle = esc(trustedPropertyTitle);
 
     const fromAddress = Deno.env.get('EMAIL_FROM_ADDRESS') || 'VP Properties <onboarding@resend.dev>';
     const adminInbox = Deno.env.get('ADMIN_NOTIFICATION_EMAIL');
@@ -106,7 +112,6 @@ serve(async (req) => {
       throw new Error('ADMIN_NOTIFICATION_EMAIL is not configured');
     }
 
-    // Only the configured agency inbox is notified (prevents open mail relay).
     const adminNotifRes = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {

@@ -124,17 +124,17 @@ const PropertySellerForm = () => {
     setIsSubmitting(true);
 
     try {
-      // Upload photos
-      const photoUrls: string[] = [];
+      // Upload photos to private seller-photos bucket and store object paths
+      const photoPaths: string[] = [];
       for (const photo of photos) {
-        const ext = photo.name.split(".").pop();
+        const rawExt = (photo.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+        const ext = rawExt || "jpg";
         const path = `${crypto.randomUUID()}.${ext}`;
         const { error: uploadError } = await supabase.storage
           .from("seller-photos")
           .upload(path, photo);
         if (uploadError) throw uploadError;
-        const { data: urlData } = supabase.storage.from("seller-photos").getPublicUrl(path);
-        photoUrls.push(urlData.publicUrl);
+        photoPaths.push(path);
       }
 
       // Insert submission
@@ -149,7 +149,7 @@ const PropertySellerForm = () => {
         location: formData.location,
         expected_price: formData.expectedPrice,
         description: formData.description || null,
-        photo_urls: photoUrls,
+        photo_urls: photoPaths,
       });
 
       if (error) throw error;
@@ -158,15 +158,7 @@ const PropertySellerForm = () => {
       supabase.functions.invoke('send-seller-notification', {
         body: {
           submissionId,
-          name: formData.name,
           email: formData.email,
-          phone: formData.phone,
-          propertyTitle: formData.propertyTitle,
-          propertyType: formData.propertyType,
-          location: formData.location,
-          expectedPrice: formData.expectedPrice,
-          description: formData.description || null,
-          photoUrls: photoUrls,
         },
       }).catch(err => console.error('Seller email notification error:', err));
 

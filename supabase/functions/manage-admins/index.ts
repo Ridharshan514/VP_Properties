@@ -1,16 +1,23 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+import {
+  buildCorsHeaders,
+  parseAllowedOrigins,
+  resolveSafeRedirectOrigin,
+} from '../_shared/security.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_ROLE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
+const ALLOWED_ORIGINS = parseAllowedOrigins(Deno.env.get('ALLOWED_ORIGINS'));
 
 Deno.serve(async (req) => {
+  const corsHeaders = buildCorsHeaders(req.headers.get('origin'), ALLOWED_ORIGINS);
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
   try {
@@ -124,9 +131,13 @@ Deno.serve(async (req) => {
     if (action === 'send_reset_email') {
       const { email } = body;
       if (!email) return json({ error: 'email required' }, 400);
+      const safeOrigin = resolveSafeRedirectOrigin(body.redirect_origin, ALLOWED_ORIGINS);
+      if (!safeOrigin) {
+        return json({ error: 'Invalid redirect origin' }, 400);
+      }
       const adminBasePath = (Deno.env.get('ADMIN_BASE_PATH') || '/admin-portal').replace(/\/+$/, '');
       const { error } = await admin.auth.resetPasswordForEmail(email, {
-        redirectTo: `${body.redirect_origin || ''}${adminBasePath}/reset-password`,
+        redirectTo: `${safeOrigin}${adminBasePath}/reset-password`,
       });
       if (error) return json({ error: error.message }, 400);
       return json({ ok: true });
@@ -138,10 +149,3 @@ Deno.serve(async (req) => {
     return json({ error: message }, 500);
   }
 });
-
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
-}
